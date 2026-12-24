@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#0c4778" />
+  <title>Selamat Natal 2026 & Tahun Baru 2027</title>
+  <style>
+    :root { color-scheme: light; --navy:#103d68; --blue:#17649b; --gold:#e8c66d; }
+    * { box-sizing: border-box; }
+    body { margin:0; min-height:100vh; font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif; color:#183047; background:linear-gradient(145deg,#eaf4fb,#f8fbff 55%,#e7f0f8); }
+    .wrap { width:min(1120px,100%); margin:auto; padding:28px 18px 48px; }
+    header { text-align:center; margin-bottom:24px; }
+    .eyebrow { color:#52728e; font-size:12px; font-weight:800; letter-spacing:.16em; text-transform:uppercase; }
+    h1 { margin:8px 0 8px; color:var(--navy); font-size:clamp(25px,4vw,38px); line-height:1.12; }
+    header p { margin:0; color:#587087; }
+    .layout { display:grid; grid-template-columns:minmax(0,1.1fr) minmax(300px,.9fr); gap:24px; align-items:start; }
+    .panel { background:#fff; border:1px solid #dce7f0; border-radius:22px; padding:20px; box-shadow:0 14px 40px #153e5c12; }
+    .preview { display:flex; justify-content:center; align-items:center; background:#f0f5f9; border-radius:16px; padding:12px; }
+    canvas { display:block; width:min(100%,620px); height:auto; aspect-ratio:1; border-radius:8px; touch-action:none; cursor:grab; background:#fff; }
+    canvas.dragging { cursor:grabbing; }
+    .hint { text-align:center; color:#71869a; font-size:12px; margin:12px 0 0; }
+    h2 { font-size:19px; color:var(--navy); margin:0 0 7px; }
+    .sub { margin:0 0 20px; color:#6b8093; font-size:13px; line-height:1.5; }
+    .upload { display:flex; align-items:center; justify-content:center; gap:10px; width:100%; min-height:54px; border:1.5px dashed #83a9c7; border-radius:13px; color:#174f7b; background:#f4f9fd; font-weight:750; cursor:pointer; }
+    .upload:hover { background:#eaf4fb; }
+    input[type=file] { display:none; }
+    .field { margin-top:20px; }
+    .field-head { display:flex; justify-content:space-between; gap:10px; font-size:13px; font-weight:700; margin-bottom:10px; }
+    .field-head span:last-child { color:#6b8093; font-weight:600; }
+    input[type=range] { width:100%; accent-color:#17649b; }
+    .actions { display:grid; grid-template-columns:1fr 1.3fr; gap:10px; margin-top:24px; }
+    button { border:0; border-radius:12px; min-height:48px; padding:12px 14px; font:inherit; font-weight:750; cursor:pointer; }
+    button:disabled { opacity:.45; cursor:not-allowed; }
+    .secondary { color:#244b68; background:#eaf1f6; }
+    .primary { color:#fff; background:linear-gradient(135deg,#155787,#0d3d68); box-shadow:0 7px 18px #0d47752b; }
+    .note { margin-top:18px; padding:13px 14px; border-radius:12px; background:#f5f8fb; color:#60788c; font-size:12px; line-height:1.55; }
+    .status { min-height:20px; margin-top:12px; color:#23623e; font-size:13px; text-align:center; }
+    footer { text-align:center; color:#8193a3; font-size:12px; margin-top:24px; }
+    @media (max-width:780px) { .wrap{padding:22px 13px 32px}.layout{grid-template-columns:1fr;gap:16px}.panel{padding:15px}.controls{order:2}.visual{order:1} }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <header>
+      <div class="eyebrow">UG Mandiri • Photo Frame</div>
+      <h1>Selamat Natal 2026 &amp;<br>Tahun Baru 2027</h1>
+      <p>Rayakan momen kebersamaan dengan foto terbaikmu!</p>
+    </header>
+    <section class="layout">
+      <div class="panel visual">
+        <div class="preview"><canvas id="canvas" width="1024" height="1024" aria-label="Pratinjau foto dengan bingkai Natal dan Tahun Baru"></canvas></div>
+        <p class="hint">Geser foto pada bingkai untuk mengatur posisinya.</p>
+      </div>
+      <div class="panel controls">
+        <h2>Buat foto ucapanmu</h2>
+        <p class="sub">Pilih foto, sesuaikan posisinya, lalu unduh hasilnya. Tidak perlu login.</p>
+        <label class="upload" for="photoInput">＋ &nbsp; Pilih Foto dari Perangkat</label>
+        <input id="photoInput" type="file" accept="image/png,image/jpeg,image/webp" />
+        <div class="field">
+          <div class="field-head"><label for="zoom">Perbesar / perkecil foto</label><span id="zoomValue">100%</span></div>
+          <input id="zoom" type="range" min="100" max="250" value="100" step="1" disabled />
+        </div>
+        <div class="actions">
+          <button class="secondary" id="reset" disabled>Atur Ulang</button>
+          <button class="primary" id="download" disabled>Unduh Foto ↓</button>
+        </div>
+        <div class="status" id="status" role="status">Silakan pilih foto terlebih dahulu.</div>
+        <div class="note"><strong>Privasi:</strong> Foto diproses langsung di browser perangkatmu. Foto tidak diunggah ke server dan tidak disimpan oleh website ini.</div>
+      </div>
+    </section>
+    <footer>Selamat Natal 2026 &amp; Tahun Baru 2027 • UG Mandiri</footer>
+  </main>
+<script>
+(() => {
+  const SIZE = 1024;
+  // Area foto mengikuti lubang transparan pada bingkai asli.
+  const CENTER = { x: 512, y: 512 };
+  const PHOTO_RADIUS = 230;
+  const canvas = document.getElementById('canvas');
+  const ctx = canvas.getContext('2d');
+  const photoInput = document.getElementById('photoInput');
+  const zoom = document.getElementById('zoom');
+  const zoomValue = document.getElementById('zoomValue');
+  const reset = document.getElementById('reset');
+  const download = document.getElementById('download');
+  const status = document.getElementById('status');
+  const frame = new Image();
+  frame.src = './public/frame.webp';
+  let photo = null, scale = 1, offsetX = 0, offsetY = 0, dragging = false, last = null;
+
+  function draw() {
+    ctx.clearRect(0, 0, SIZE, SIZE);
+    if (photo) {
+      const base = Math.max((PHOTO_RADIUS * 2) / photo.width, (PHOTO_RADIUS * 2) / photo.height);
+      const w = photo.width * base * scale;
+      const h = photo.height * base * scale;
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(CENTER.x, CENTER.y, PHOTO_RADIUS, 0, Math.PI * 2);
+      ctx.clip();
+      ctx.drawImage(photo, CENTER.x - w / 2 + offsetX, CENTER.y - h / 2 + offsetY, w, h);
+      ctx.restore();
+    }
+    if (frame.complete && frame.naturalWidth) ctx.drawImage(frame, 0, 0, SIZE, SIZE);
+    else { ctx.fillStyle = '#164e7b'; ctx.fillRect(0,0,SIZE,SIZE); }
+  }
+  frame.onload = draw;
+  frame.onerror = () => { status.textContent = 'Bingkai gagal dimuat. Coba muat ulang halaman.'; };
+
+  photoInput.addEventListener('change', () => {
+    const file = photoInput.files && photoInput.files[0];
+    if (!file) return;
+    if (!file.type.startsWith('image/')) { status.textContent = 'Pilih file gambar JPG, PNG, atau WebP.'; return; }
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      if (photo && photo.src.startsWith('blob:')) URL.revokeObjectURL(photo.src);
+      photo = img; scale = 1; offsetX = 0; offsetY = 0;
+      zoom.value = 100; zoom.disabled = false; reset.disabled = false; download.disabled = false;
+      zoomValue.textContent = '100%'; status.textContent = 'Foto siap! Geser untuk mengatur posisi.';
+      draw();
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); status.textContent = 'Foto tidak dapat dibuka. Coba file lain.'; };
+    img.src = url;
+  });
+  zoom.addEventListener('input', () => { scale = Number(zoom.value) / 100; zoomValue.textContent = zoom.value + '%'; draw(); });
+  reset.addEventListener('click', () => { scale = 1; offsetX = 0; offsetY = 0; zoom.value = 100; zoomValue.textContent = '100%'; draw(); status.textContent = 'Posisi foto dikembalikan.'; });
+  function point(e) { const r = canvas.getBoundingClientRect(); return { x:(e.clientX-r.left)*SIZE/r.width, y:(e.clientY-r.top)*SIZE/r.height }; }
+  canvas.addEventListener('pointerdown', e => { if (!photo) return; dragging = true; last = point(e); canvas.classList.add('dragging'); canvas.setPointerCapture(e.pointerId); });
+  canvas.addEventListener('pointermove', e => { if (!dragging || !last) return; const p = point(e); offsetX += p.x-last.x; offsetY += p.y-last.y; last = p; draw(); });
+  function stopDrag() { dragging = false; last = null; canvas.classList.remove('dragging'); }
+  canvas.addEventListener('pointerup', stopDrag); canvas.addEventListener('pointercancel', stopDrag);
+  download.addEventListener('click', () => {
+    if (!photo) return;
+    draw();
+    canvas.toBlob(blob => {
+      if (!blob) { status.textContent = 'Gagal membuat gambar. Coba lagi.'; return; }
+      const url = URL.createObjectURL(blob); const a = document.createElement('a');
+      a.href = url; a.download = 'Selamat-Natal-2026-Tahun-Baru-2027.png';
+      document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 1500);
+      status.textContent = 'Foto berhasil diunduh. Selamat merayakan!';
+    }, 'image/png');
+  });
+  draw();
+})();
+</script>
+</body>
+</html>
